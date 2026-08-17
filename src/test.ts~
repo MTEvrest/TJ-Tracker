@@ -1,0 +1,46 @@
+import { chromium } from "playwright";
+
+async function main() {
+	const browser = await chromium.launch({
+		headless: false,
+	});
+
+	const page = await browser.newPage();
+
+	page.on("request", async (request) => {
+		if (request.url().includes("/api/graphql")) {
+			try {
+				const postData = request.postData();
+				if (!postData) {
+					return;
+				}
+				const body = JSON.parse(postData);
+
+				if (body.operationName === "SearchProduct") {
+					console.log("Found SearchProduct");
+					console.log(body.variables);
+				}
+			} catch {}
+		}
+	});
+	page.on("response", async (response) => {
+		  const request = response.request();
+
+		    const body = JSON.parse(request.postData() ?? "{}");
+
+		      if (body.operationName === "SearchProduct") {
+			          const data = await response.json();
+
+				      console.log(data);
+				        }
+	});
+
+	await page.goto("https://www.traderjoes.com/home/products/pdp/root-beer-float-bars-075231");
+
+	await page.waitForTimeout(10000);
+
+	await browser.close();
+
+}
+
+main();
